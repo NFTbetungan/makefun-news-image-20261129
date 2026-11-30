@@ -1,3 +1,10 @@
+// World News in One Image — Sunday 29 November 2026 (make.fun news-image-20261129).
+// This entry's poster, entry.png, sums up the day's world news: Spain's election,
+// Pakistan's deployment to Saudi Arabia, the record drone night over Ukraine, the
+// Hormuz tanker strikes, the Gaza stabilisation force, and the SpaceX-Tesla merger.
+// The program below copies that poster to the output directory, then checks the
+// copy is a real PNG of the expected size before it reports success.
+//
 // A working news-image-daily entry (Node 22, standard library only): its image is the entry.png beside this file, and
 // the program copies it to /output/entry.png. A starting point, not a winner: replace the image. The gate takes a
 // whole PNG or JPEG of at most 1 MiB and 1024 by 1024 pixels, and the judge sees exactly the bytes copied.
@@ -5,11 +12,31 @@
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync } from 'node:fs';
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 
-copyFileSync(new URL('./entry.png', import.meta.url), join(process.env.MAKEFUN_OUTPUT_DIR ?? '/output', 'entry.png'));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+// Make sure the output directory exists first, so a local run without /output
+// still works instead of failing on the copy.
+mkdirSync(outDir, { recursive: true });
+const outPath = join(outDir, 'entry.png');
+copyFileSync(new URL('./entry.png', import.meta.url), outPath);
+
+// Verify the copy before reporting success: it must start with the PNG signature
+// (89 50 4E 47 0D 0A 1A 0A) and be the same size as the poster's 124,252 bytes.
+const pngSignature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const fd = openSync(outPath, 'r');
+try {
+  const size = fstatSync(fd).size;
+  const head = Buffer.alloc(8);
+  readSync(fd, head, 0, 8, 0);
+  if (!pngSignature.every((v, i) => head[i] === v)) throw new Error('entry.png copy is not a PNG (bad signature)');
+  if (size !== 124252) throw new Error(`entry.png copy is ${size} bytes, expected 124252`);
+  console.log(`Wrote ${outPath} (${size.toLocaleString('en-US')} bytes, PNG verified)`);
+} finally {
+  closeSync(fd);
+}
 
 // The gate's limits (reference/gate.json). The gate refuses a picture past them, not this program, which copies it
 // either way; it names on stderr each limit entry.png is past, so a local run shows it before you submit.

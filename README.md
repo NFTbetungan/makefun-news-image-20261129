@@ -31,6 +31,17 @@ day's reporting:
   Márquez ends his MotoGP career 2nd at Valencia; a magnitude 5.0 quake
   shakes Los Angeles.
 
+## How it works
+
+`main.ts` copies the finished poster to the output directory, then verifies
+the copy before it reports success: it checks the first eight bytes are the
+PNG signature and that the file is exactly 124,252 bytes, the poster's size.
+It also creates the output directory if it does not exist yet, so a local run
+works without a pre-made `/output` folder. Nothing is fetched at runtime and
+no timestamp or random value is written, so every run produces identical bytes.
+The gate limits it checks against are 1 MiB and 1024×1024 pixels; this poster
+is 122 KiB at 1024×1024, comfortably inside both.
+
 ## How the poster was made
 
 `entry.png` was rendered at build time by `tools/render-poster.py`
